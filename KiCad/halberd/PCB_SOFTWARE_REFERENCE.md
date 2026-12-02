@@ -1,11 +1,8 @@
-# Halberd Ring v2 — Firmware Pin Reference
+# Halberd Ring — Firmware Pin Reference (v3 board)
+
+This file can be used as a basis for software development by developers an AI agents. It gives basic hardware knowledge needed to develop software on this board.
 
 MCU: **u-blox NINA-B301-00B** (Nordic nRF52840, BLE only — no Wi-Fi).
-This file is the authoritative pin/function map for firmware work and supersedes
-`halberd_v2_pin_mapping.ods`, which is out of date (see [Errata](#errata-vs-the-ods)).
-
-Derivation: schematic netlist + live PCB read; both agree. Connectivity is authoritative,
-the nRF port names are best-effort (see note under the port-name column).
 
 ---
 
@@ -29,26 +26,17 @@ the nRF port names are best-effort (see note under the port-name column).
 
 ## Pin map — NINA-B301-00B
 
-> **About the `nRF52840 port` column.** The schematic stores no port data, so these come from the
-> legacy ODS. The ODS is demonstrably unreliable (it has the D5/D6 labels transposed, see
-> [Errata](#errata-vs-the-ods)), so **treat the port names as *unverified* — cross-check them against
-> your devicetree/board definition or a `gpio_get_status` sweep before trusting them.** The `Net`
-> and `Connector` columns are verified three independent ways and are authoritative.
-> Ten GPIO-class pins have no port entry in the ODS at all (shown as `—`): 1, 42, 45, 46, 47, 48,
-> 49, 50, 51, 52 — all of the QSPI-block and trace/function pins, i.e. the LEDs, both RS-485 control
-> lines, both I²C enables and the servo enable. Those are exactly the pins you most need mapped, so
-> resolve them from the module datasheet before writing board definitions.
 
 | Pin | Net | Function | Connector | Port¹ | Can be used as | Notes |
 |---|---|---|---|---|---|---|
-| 1 | `/Logic/D_LEDB` | Blue LED | — | — | Out / PWM | **active-HIGH** — write 1 to turn on. No gate pull-down exists, so it floats at reset (see caveats) |
-| 2 | `SDA2/D6` | I²C bus 2 data | `J7.1` | P0.14 | I²C SDA / GPIO | pull-up controlled by `EN_I2C2`; **ODS wrongly labels this `D5`** |
-| 3 | `SCL2/D5` | I²C bus 2 clock | `J7.2` | P0.15 | I²C SCL / GPIO | pull-up controlled by `EN_I2C2`; **ODS wrongly labels this `D6`** |
-| 4 | *(free)* | **Spare GPIO** | — | — | Any / ADC | unused |
-| 8 | *(free)* | **Spare GPIO** | — | — | Any (also SWO) | unused — needs a debug probe to coexist |
-| 29 | *(free)* | **Spare GPIO** | — | — | Any (also NFC2) | unused |
-| 35 | *(free)* | **Spare GPIO** | — | — | Any | unused |
-| 36 | *(free)* | **Spare GPIO** | — | — | Any | unused |
+| 1 | `/Logic/D_LEDB` | Blue LED | — | P0.13 | Out / PWM | **active-HIGH** — write 1 to turn on. No gate pull-down exists, so it floats at reset (see caveats). ⚠ **Same pad as SWO/TRACE_D0** — keep `TRACECONFIG`=0 or the blue LED and trace output fight |
+| 2 | `SDA2/D6` | I²C bus 2 data | `J7.1` | P0.14 | I²C SDA / GPIO | pull-up controlled by `EN_I2C2`; Arduino name **`D6`** |
+| 3 | `SCL2/D5` | I²C bus 2 clock | `J7.2` | P0.15 | I²C SCL / GPIO | pull-up controlled by `EN_I2C2`; Arduino name **`D5`** |
+| 4 | *(free)* | **Spare GPIO** | — | P0.16 | Any (no ADC) | unused. **Not ADC-capable** — SAADC inputs are only P0.02–05 and P0.28–31 |
+| 8 | *(free)* | **Spare GPIO** | — | P1.00 | Any (SWO/TRACE_D0) | unused — the other SWO candidate; needs a debug probe to coexist |
+| 29 | *(free)* | **Spare GPIO** | — | P0.10 | Any (also NFC2) | unused — NFC2 on this pad, **keep NFC disabled** |
+| 35 | *(free)* | **Spare GPIO** | — | P1.01 | Any | unused |
+| 36 | *(free)* | **Spare GPIO** | — | P1.02 | Any | unused |
 | 5 | `/Logic/D3` | Servo/head line 3 | `J15.4` (`S3`) | P0.24 | Out / PWM / UART | 3.3 V side of level shifter `U4` |
 | 7 | `/Logic/D1` | Servo/head line 1 | `J15.2` (`S1`) | P0.25 | Out / PWM / UART | 3.3 V side of `U3` |
 | 16 | `A7` | Analogue in 7 | `J8.8` | P0.03 | ADC | 0–3.3 V |
@@ -62,7 +50,7 @@ the nRF port names are best-effort (see note under the port-name column).
 | 25 | `A1` | Analogue in 1 | `J8.6` | P0.04 | ADC | 0–3.3 V |
 | 27 | `A0` | Analogue in 0 | `J8.1` | P0.05 | ADC | 0–3.3 V |
 | 28 | `/Logic/D2` | Servo/head line 2 | `J15.3` (`S2`) | P0.09 | Out / PWM / UART | 3.3 V side of `U4`; also NFC1 |
-| 31 | `/Logic/VBUS_filtered` | **USB VBUS present** | via `J1` | — | Input only (digital or comparator) | HIGH = USB host connected. Reads the *filtered* VBUS; the chip's own USB peripheral state is independent of this |
+| 31 | `/Logic/VBUS_filtered` | **USB VBUS sense (dedicated pad)** | via `J1` | — (none) | **not a GPIO** | Module pad 31 is the nRF52840 **dedicated VBUS** pin (diode-OR'd from `J1`) — it has **no port pin**, so `digitalRead()` cannot see it. Infer USB presence from the USB stack (`SerialUSB` state), never from a GPIO |
 | 32 | `SCK/D14` | SPI clock | `J4.2` | P0.11 | SPI SCLK | shared pads with I²C1 |
 | 33 | `SCL1/MOSI/D15` | I²C bus 1 clock | `J4.1` | P1.09 | **I²C SCL or SPI MOSI** ⚠ | pull-up gated by `EN_I2C1` |
 | 34 | `SDA1/MISO/D16` | I²C bus 1 data | `J3.2` | P1.08 | **I²C SDA or SPI MISO** ⚠ | pull-up gated by `EN_I2C1` |
@@ -71,21 +59,49 @@ the nRF port names are best-effort (see note under the port-name column).
 | 39 | `D9` | Digital tool I/O 9 | `J8.9` | P1.11 | In / Out | 3.3 V |
 | 40 | `D12` | Digital tool I/O 12 | `J8.10` | P1.15 | In / Out | 3.3 V |
 | 41 | `D13` | Digital tool I/O 13 | `J8.15` | P1.14 | In / Out | 3.3 V |
-| 42 | `/Logic/EN_I2C2` | **I²C bus 2 pull-up switch (de-bias)** | — | — | push-pull out | HIGH = `R7`/`R8` tied to 3V3; LOW = pull-ups disconnected, bus floats. Undriven at reset — see caveat 3 |
+| 42 | `/Logic/EN_I2C2` | **I²C bus 2 pull-up switch (de-bias)** | — | P0.26 | push-pull out | HIGH = `R7`/`R8` tied to 3V3; LOW = pull-ups disconnected, bus floats. Undriven at reset — see caveat 3 |
 | 43 | `/Logic/D0` | Servo/head line 0 | `J15.1` (`S0`) | P0.06 | Out / PWM / UART | 3.3 V side of `U3` |
-| 44 | `D4` | Expansion line / open-drain | `J7.3` | P0.27 | **open-drain in/out only** | ⚠ sunk to GND by `Q9` whenever `SERVO_BUS_TX` is LOW — see caveat 6 |
-| 45 | `/Logic/EN_I2C1` | **I²C bus 1 pull-up switch (de-bias)** | — | — | push-pull out | HIGH = `R3`/`R5` tied to 3V3; LOW = pull-ups disconnected, bus floats. Undriven at reset — see caveat 3 |
-| 46 | `/Logic/SERVO_BUS_TX` | **Active-LOW sink driver for `D4`** (`Q8`→`Q9`) | affects `J7.3` | — | push-pull out | **idle = HIGH** (`R23` pull-up). Drive LOW to sink `D4`; never fight `D4` HIGH at the same time |
-| 47 | `/Logic/RS485_UART_RX` | RS-485 RX | `J10/J11/J12` | — | UART RX ← `U5 RO` | |
-| 48 | `/Logic/RS485_UART_TX` | RS-485 TX | `J10/J11/J12` | — | UART TX → `U5 DI` | |
-| 49 | `/Logic/RS485_DE` | RS-485 direction | — | — | Push-pull out | `R24` 10 k ⇒ **LOW at boot = receive mode**. HIGH = transmit |
-| 50 | `/Logic/D_LEDG` | Green LED | — | — | Out / PWM | **active-HIGH**; floats at reset |
-| 51 | `/Logic/D_LEDR` | Red LED | — | — | Out / PWM | **active-HIGH**; floats at reset |
-| 52 | `/Logic/RS485_TERM_CTRL` | RS-485 termination | — | — | Push-pull out | HIGH = 120 Ω `R25` switched in (SSR `U6`). **Draws continuous LED current — do not leave on in sleep** |
+| 44 | `D4` | Expansion line / open-drain | `J7.3` | P0.27 | **open-drain in/out only** | the servo-bus line itself — board definition aliases it **`SERVO_BUS_RX`**. ⚠ sunk to GND by `Q9` whenever `SERVO_BUS_TX` is LOW — see caveat 6 |
+| 45 | `/Logic/EN_I2C1` | **I²C bus 1 pull-up switch (de-bias)** | — | P0.07 | push-pull out | HIGH = `R3`/`R5` tied to 3V3; LOW = pull-ups disconnected, bus floats. Undriven at reset — see caveat 3 |
+| 46 | `/Logic/SERVO_BUS_TX` | **Active-LOW sink driver for `D4`** (`Q8`→`Q9`) | affects `J7.3` | P0.12 | push-pull out | **idle = HIGH** (`R23` pull-up). Drive LOW to sink `D4`; never fight `D4` HIGH at the same time |
+| 47 | `/Logic/RS485_UART_RX` | RS-485 RX | `J10/J11/J12` | P0.23 | UART RX ← `U5 RO` | from `U5` RO. Arduino alias `RS485_RX` (31) |
+| 48 | `/Logic/RS485_UART_TX` | RS-485 TX | `J10/J11/J12` | P0.21 | UART TX → `U5 DI` | to `U5` DI. Arduino alias `RS485_TX` (30) |
+| 49 | `/Logic/RS485_DE` | RS-485 direction | — | P0.22 | Push-pull out | `R24` 10 k ⇒ **LOW at boot = receive mode**. HIGH = transmit |
+| 50 | `/Logic/D_LEDG` | Green LED | — | P0.20 | Out / PWM | **active-HIGH**; floats at reset |
+| 51 | `/Logic/D_LEDR` | Red LED | — | P0.17 | Out / PWM | **active-HIGH**; floats at reset |
+| 52 | `/Logic/RS485_TERM_CTRL` | RS-485 termination | — | P0.19 | Push-pull out | HIGH = 120 Ω `R25` switched in through SSR `U6` (LED side via `R26` 390 Ω). **Draws continuous LED current — never leave on across sleep.** Arduino alias `RS485_TERM` (33) |
 
-¹ Port names are transcribed from the legacy ODS and could **not** be verified against the
-> schematic — the schematic stores no port data, so they are absent for pins 37–39 and 45–52.
-> Treat them as a starting point and confirm each one in your board definition / devicetree.
+> ¹ Port names come from the HALBERD_V3 board definition — the schematic itself stores no port data.
+> As always, confirm with a `gpio_get_status` sweep or your devicetree before shipping.
+
+### HALBERD_V3 Arduino pin numbers
+
+Same pins, indexed the way the `HALBERD_V3` board definition exposes them. Use these with
+`digitalRead` / `analogWrite` / `Serial`; the previous table is the physical one.
+
+| Arduino | Name | Port | Module pad | Notes |
+|---|---|---|---|---|
+| 0–3 | `D0`–`D3` | P0.06 / P0.25 / P0.09 / P0.24 | 43, 7, 28, 5 | servo/head lines, 3.3 V side (`S0`–`S3` on `J15`) |
+| 4 | `D4` | P0.27 | 44 | `J7.3` — aliased **`SERVO_BUS_RX`**, the half-duplex servo-bus line — open-drain only, see caveat 6 |
+| 5 | `D5` | P0.15 | 3 | `SCL2` on `J7.2` |
+| 6 | `D6` | P0.14 | 2 | `SDA2` on `J7.1` |
+| 7–9 | `D7`–`D9` | P1.13 / P1.12 / P1.11 | 22, 21, 23 | tool I/O `J8` |
+| 10–13 | `D10`–`D13` | P1.10 / P1.03 / P1.15 / P1.14 | 38, 37, 40, 41 | tool I/O `J8` |
+| 14–16 | `D14`–`D16` | P0.11 / P1.09 / P1.08 | 32, 33, 34 | SPI `SCK`/`MOSI`/`MISO` = gated I²C1 |
+| 17–24 | `A0`–`A7` | P0.05 P0.04 P0.30 P0.29 P0.31 P0.02 P0.28 P0.03 | 27, 25, 24, 23, 20, 18, 17, 16 | SAADC only; AIN map P0.02–05 + P0.28–31 |
+| 25 | `LED_R` | P0.17 | 51 | active-HIGH |
+| 26 | `LED_G` | P0.20 | 50 | active-HIGH |
+| 27 | `LED_B` | P0.13 | 1 | active-HIGH ⚠ pad shared with SWO/TRACE |
+| 28 | `EN_I2C1` | **P0.07** | 45 | pull-up de-bias, `J3`/`J4` bus |
+| 29 | `EN_I2C2` | **P0.26** | 42 | pull-up de-bias, `J7` bus |
+| 30 | `RS485_TX` | **P0.21** | 48 | → `U5` DI |
+| 31 | `RS485_RX` | **P0.23** | 47 | ← `U5` RO |
+| 32 | `RS485_DE` | **P0.22** | 49 | HIGH = transmit; `R24` holds it LOW (receive) at boot |
+| 33 | `RS485_TERM` | **P0.19** | 52 | HIGH = 120 Ω in via SSR `U6`; continuous LED current |
+| 34 | `SERVO_BUS_TX` | **P0.12** | 46 | active-LOW sink for `D4`, idle HIGH via `R23` |
+
+⚠ `Arduino 31` (`RS485_RX`) is **not** module pad 31 (the VBUS sense pin) — the two numbering
+systems are independent and that pair is the easiest trap on this board.
 
 ### Not listed here, on purpose
 
@@ -196,7 +212,7 @@ Direction is auto-sensed by the shifter — firmware sees plain 3.3 V GPIO on it
    gates float during reset/boot and the LED may glow or flicker until firmware drives the pins —
    configure them early and to a known level. Current limiting is on the cathode side, so LEDC PWM
    on all three is expected. No 5 V gating — these are live whenever 3V3 is up.
-6. **`D4` is driven by two paths and must be treated as open-drain, never push-pull.**
+6. **`D4` (= `SERVO_BUS_RX`) is driven by two paths and must be treated as open-drain, never push-pull.**
    `R22` 4 k7 pulls it up to 3V3. The MCU (pin 44) can drive it, and separately `Q9` can sink it to
    GND whenever `SERVO_BUS_TX` (pin 46) is LOW. Verified chain:
    `SERVO_BUS_TX` LOW → `Q8` off → `Q9` gate pulled up by `R21` → `Q9` on → `D4` sunk to GND.
@@ -209,10 +225,13 @@ Direction is auto-sensed by the shifter — firmware sees plain 3.3 V GPIO on it
    pulled LOW by `R24` ⇒ receive mode. The three LED gates and `EN_I2C1`/`EN_I2C2` have **no** external
    bias — they float during reset and until your bootloader configures them, so an LED can glow and
    the I²C pull-ups are undefined. Drive all five to a known level as the first thing boot does.
-8. **VBUS is observable but not switchable.** Pin 31 tells you a host is plugged in. Firmware cannot
-   disconnect VBUS, cannot control the 5 V rails, and cannot control the 24 V output.
-9. **The 3V3 rail is budgeted at 600 mA for everything**, including the BLE radio. It is fine for the
-   current design — it becomes relevant if you add an I²C device on `J7` or drive external circuits.
+8. **USB presence is *not* a GPIO.** Module pad 31 is the nRF52840 dedicated VBUS pin; the filtered
+    VBUS from `D1`/`J1` feeds it directly and it has **no port pin**, so `digitalRead()` cannot see it.
+    Detect a host through the USB stack (`SerialUSB` state / DTR). Firmware cannot disconnect VBUS,
+    cannot control the 5 V rails and cannot control the 24 V output — and since `5V` also comes from
+    USB, 5 V presence alone does not prove a host is connected.
+9. **The 3V3 rail is budgeted at 600 mA for everything**, including the BLE radio. It is fine for
+   the current design — it becomes relevant if you add an I²C device on `J7` or drive external circuits.
 10. **There are only 5 spare GPIOs** (pins 4, 8, 29, 35, 36) and no spare ADC channel. Design new
     features onto the I²C buses or the `J8` tool lines.
 11. **No brown-out / power-good signal reaches the MCU**, and no battery charger, fuel gauge or
@@ -220,7 +239,6 @@ Direction is auto-sensed by the shifter — firmware sees plain 3.3 V GPIO on it
     software against VBUS and the 5 V presence, which firmware can only infer indirectly.
 12. **Drive strength is assumed standard** — nothing in the schematic implies otherwise. If you add a load to
     `J8` or `J7`, verify the resulting levels on a scope rather than assuming headroom.
-    add a load to `J8` or `J7`, check the resulting levels on a scope rather than assuming.
 
 ---
 
@@ -239,20 +257,3 @@ Not needed by application firmware.
 | `J9` | — | `1 3V3 · 2 SWD · 3,5 GND · 4 SWC · 6–9 unconnected · 10 NRESET` |
 
 ---
-
-## Errata vs. the ODS
-
-| Item | ODS | Correct |
-|---|---|---|
-| Pins 2 / 3 | "SDA2/D5", "SCL2/D6" | **`SDA2/D6`** (pin 2), **`SCL2/D5`** (pin 3) — transposed |
-| LED, I²C-enable, RS-485, servo-bus, SWD, VBUS, USB rows | absent | all present on the board |
-| `D0`–`D3` | named `D0`–`D3` | appear as `S0`–`S3` on `J15` (5 V side) |
-| nRF52840 port names | missing for pins 1, 42, 45–52, 54–55 | still missing — the schematic carries no port data |
-| Everything else | | trust this file for pin→net connectivity |
-
----
-
-*Derived read-only: `kicad-cli` netlist export, direct `.kicad_sch` parsing, and a live IPC read of
-the open board. The KiCad project was never saved, modified, or closed. Hardware/TC details are in
-the schematic; the ESP32-S3 replacement study is in
-[ESP32-S3-WROOM-1U-N8R8_MAPPING.md](./ESP32-S3-WROOM-1U-N8R8_MAPPING.md).*
