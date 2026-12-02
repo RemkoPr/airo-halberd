@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "halberd") (type "KiCad") (uri "${KIPRJMOD}/components/halberd.kicad_sym") (options "") (descr "Merged custom components"))
+)

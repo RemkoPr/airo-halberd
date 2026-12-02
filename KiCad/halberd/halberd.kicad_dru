@@ -1,0 +1,18 @@
+(version 1)
+(rule "GT-USB-7025 pad clearance"
+(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.Net != B.Net && A.memberOfFootprint('halberd:CONN16X1_GT-USB-7025_GSW') && B.memberOfFootprint('halberd:CONN16X1_GT-USB-7025_GSW')")
+(constraint clearance (min 0.1mm))
+)
+
+(rule "530480510 pad clearance"
+(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.Net != B.Net && A.memberOfFootprint('halberd:CONN05_530480510_MOL') && B.memberOfFootprint('halberd:CONN05_530480510_MOL')")
+(constraint clearance (min 0.1mm))
+)
+
+(rule "Ignore silk-mask overlap on SI7469DP"
+    (constraint silk_clearance)
+    (severity ignore)
+    (condition "A.memberOfFootprint('si7469dp') || B.memberOfFootprint('si7469dp')"
+    )
+)
+

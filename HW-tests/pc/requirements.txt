@@ -1,0 +1,4 @@
+pyserial>=3.5,<4   # USB serial to the boards
+bleak>=0.20,<2     # optional: lets the PC radio check the Bluetooth test (skipped without it)
+intelhex>=2.3,<3  # only for halberd_bootloader.py (merges bootloader and program)
+# PlatformIO is also needed for flashing: pip install platformio

@@ -1,0 +1,113 @@
+# Halberd v3 (HALBERD_V3) test - settings.  Everything you may want to change is in this file.
+# Used with --variant HALBERD_V3 (the default). Another variant gets its own test_config_<variant>.toml.
+# Command line options (see `python3 halberd_test.py --help`) override the [bench] values.
+
+[bench]
+helper    = false    # true: a known-good Halberd (helper firmware) is plugged in and wired for RS-485 / serial bus
+flash     = true     # flash the DUT firmware first and a blinky program last
+test_24v  = false    # true: ask for the 24 V supply and check the board stays alive
+unattended = false   # true: never ask anything (no retry prompts, LEDs and servos are skipped)
+
+[tests]               # switch single tests off with false
+leds     = true      # asks you to look at the RGB LED
+pins     = true      # pin-to-pin pairs below
+pwm      = true      # PWM pairs below
+d4       = true      # serial loopback on the half-duplex bus (D4)
+ble      = true      # the PC radio must hear the board advertise
+rs485    = true      # needs bench.helper
+serial_bus = true    # D4 <-> D4 between the boards, needs bench.helper
+
+# ---------------------------------------------------------------------------------------------
+# Wired pairs: the pins you connect together with a wire.  a / b are the pin names, a_conn / b_conn the
+# connector pins that carry them (only used in the messages).  Edit, add or remove pairs freely.
+# ---------------------------------------------------------------------------------------------
+[[pair]]
+a = "A0"
+a_conn = "J8.1"
+b = "A3"
+b_conn = "J8.2"
+
+[[pair]]
+a = "A1"
+a_conn = "J8.6"
+b = "A4"
+b_conn = "J8.7"
+
+[[pair]]
+a = "A2"
+a_conn = "J8.11"
+b = "A5"
+b_conn = "J8.12"
+
+[[pair]]
+a = "A6"
+a_conn = "J8.3"
+b = "A7"
+b_conn = "J8.8"
+
+[[pair]]
+a = "D7"
+a_conn = "J8.13"
+b = "D10"
+b_conn = "J8.14"
+
+[[pair]]
+a = "D8"
+a_conn = "J8.4"
+b = "D9"
+b_conn = "J8.9"
+
+[[pair]]
+a = "D11"
+a_conn = "J8.5"
+b = "D12"
+b_conn = "J8.10"
+
+[[pair]]
+a = "D13"
+a_conn = "J8.15"
+b = "D14"
+b_conn = "J4.2"
+
+[[pair]]
+a = "D15"
+a_conn = "J4.1"
+b = "D16"
+b_conn = "J3.2"
+
+[[pair]]
+a = "D5"
+a_conn = "J7.2"
+b = "D6"
+b_conn = "J7.1"
+
+# PWM pairs: one pin outputs a servo-style pulse, the other one measures it, both directions.
+[[pwm_pair]]
+a = "D0"
+a_conn = "J15.1"
+b = "D1"
+b_conn = "J15.2"
+
+[[pwm_pair]]
+a = "D2"
+a_conn = "J15.3"
+b = "D3"
+b_conn = "J15.4"
+
+[serial_bus]            # the half-duplex servo bus
+pin  = "D4"
+conn = "J7.3"
+
+# ---------------------------------------------------------------------------------------------
+# Optional servo tests. Both still ask you to connect the servo first.
+# ---------------------------------------------------------------------------------------------
+[servo_pwm]             # RC servo on D0..D3, one at a time; you answer "did it move?"
+enabled = false
+pins = { D0 = "J15.1", D1 = "J15.2", D2 = "J15.3", D3 = "J15.4" }
+
+[servo_bus]             # Feetech serial servo on D4, tested with a PING
+enabled      = false
+ask_settings = true     # false: use baud and id below without asking
+baud         = 1000000   # Feetech STS default
+id           = 1
+move         = true     # after the ping, nudge an STS/SMS servo about 25 degrees and back

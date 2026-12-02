@@ -1,0 +1,4 @@
+pc/reports/
+__pycache__/
+platformio/.boards-cache/
+pc/build/
